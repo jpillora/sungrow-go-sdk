@@ -1,6 +1,6 @@
 # Sungrow Go SDK
 
-A standard-library Go client for the legacy iSolarCloud API. It provides typed plant, device, and telemetry calls alongside a catalog of 987 routes.
+A Go client for the legacy iSolarCloud API. It provides typed plant, device, and telemetry calls alongside a catalog of 987 routes.
 
 ## Install
 
@@ -10,7 +10,9 @@ go get github.com/jpillora/sungrow-go-sdk/pkg/sungrow
 
 ## Use the SDK
 
-Set `GOSUNGROW_USER` and `GOSUNGROW_PASSWORD` in the environment for this example. `GOSUNGROW_HOST` and `GOSUNGROW_APPKEY` can override the Australian gateway and the legacy application key.
+Set `GOSUNGROW_USER` and `GOSUNGROW_PASSWORD` in the environment for this example. The SDK uses a built-in Android application key. Set `Config.AppKey` to override it.
+
+With an empty `Config.Host`, IPFlare looks up the Cloudflare point of presence for the connection. The SDK picks the closest iSolarCloud gateway among Sydney, Frankfurt, Hangzhou, and Hong Kong. It falls back to the Australian gateway when the lookup fails or times out. Set `Config.Host` to choose a specific gateway. [IPFlare](https://github.com/jpillora/ipflare)
 
 ```go
 package main
@@ -27,8 +29,6 @@ import (
 func main() {
     ctx := context.Background()
     client, err := sungrow.Login(ctx, sungrow.Config{
-        Host:     os.Getenv("GOSUNGROW_HOST"),
-        AppKey:   os.Getenv("GOSUNGROW_APPKEY"),
         Username: os.Getenv("GOSUNGROW_USER"),
         Password: os.Getenv("GOSUNGROW_PASSWORD"),
     })
@@ -59,6 +59,8 @@ The typed methods decode `result_data` into Go structs. `Client.Call` accepts an
 The legacy login sends the account, original password, and application key as JSON over HTTPS to `/v1/userService/login`. TLS encrypts the connection. The SDK keeps the returned token and user ID in memory and sends them with subsequent calls. Sungrow also publishes a separately credentialed developer API. [Sungrow Developer Portal](https://developer-api.isolarcloud.com/)
 
 ## Command line
+
+`GOSUNGROW_HOST` and `GOSUNGROW_APPKEY` override the CLI defaults.
 
 ```sh
 go run ./cmd/gosungrow plants

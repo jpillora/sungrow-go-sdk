@@ -15,16 +15,17 @@ import (
 	"time"
 )
 
-// DefaultHost is the Australian iSolarCloud gateway.
+// DefaultHost is the Australian iSolarCloud gateway and the discovery fallback.
 const DefaultHost = "https://augateway.isolarcloud.com"
 
-const defaultAppKey = "93D72E60331ABDCDC7B39ADC2D1F32B3"
+// Android application key from https://github.com/MickMake/GoSungrow/pull/108.
+const defaultAppKey = "ANDROIDE13EC118BD7892FE7AB5A3F20"
 
 // ErrSessionExpired indicates that iSolarCloud requires a fresh login.
 var ErrSessionExpired = errors.New("iSolarCloud session expired")
 
-// Config contains the login parameters. Empty Host and AppKey use the
-// Australian gateway and the legacy GoSungrow application key.
+// Config contains the login parameters. An empty Host selects the nearest
+// gateway with IPFlare. An empty AppKey uses the built-in legacy key.
 type Config struct {
 	Host       string
 	AppKey     string
@@ -48,7 +49,7 @@ func Login(ctx context.Context, config Config) (*Client, error) {
 		return nil, errors.New("iSolarCloud username and password are required")
 	}
 	if config.Host == "" {
-		config.Host = DefaultHost
+		config.Host = discoverGateway(ctx)
 	}
 	if config.AppKey == "" {
 		config.AppKey = defaultAppKey
@@ -72,7 +73,7 @@ func Login(ctx context.Context, config Config) (*Client, error) {
 		"user_password": config.Password,
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("login at %s: %w", host.Host, err)
 	}
 	var session struct {
 		Token  string      `json:"token"`
