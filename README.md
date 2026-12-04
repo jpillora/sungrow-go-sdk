@@ -61,6 +61,9 @@ The legacy login sends the account, original password, and application key as JS
 ## Command line
 
 `GOSUNGROW_HOST` and `GOSUNGROW_APPKEY` override the CLI defaults.
+The CLI prints the gateway's JSON with its original units. In `devices` output,
+read each `point_data` entry's `value` together with its `unit`. For example,
+466 W of active power is 0.466 kW. Daily yield is energy measured in kWh.
 
 ```sh
 go run ./cmd/gosungrow plants
