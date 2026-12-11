@@ -1,6 +1,6 @@
 # Sungrow Go SDK
 
-A Go client for the legacy iSolarCloud API. It provides typed plant, device, and telemetry calls alongside a catalog of 987 routes.
+A Go SDK for Sungrow inverters. It reads local telemetry over encrypted Modbus and provides typed plant, device, and telemetry calls for the legacy iSolarCloud API.
 
 ## Install
 
@@ -8,11 +8,31 @@ A Go client for the legacy iSolarCloud API. It provides typed plant, device, and
 go get github.com/jpillora/sungrow-go-sdk/pkg/sungrow
 ```
 
-## Use the SDK
+## Read a local inverter
 
-Set `GOSUNGROW_USER` and `GOSUNGROW_PASSWORD` in the environment for this example. The SDK uses a built-in Android application key. Set `Config.AppKey` to override it.
+Connect to a Sungrow dongle that supports encrypted Modbus TCP, such as the WiFi V31. The SDK negotiates encryption with the dongle and reads the inverter directly. It defaults to Modbus unit 1 and a five-second timeout.
 
-With an empty `Config.Host`, IPFlare looks up the Cloudflare point of presence for the connection. The SDK picks the closest iSolarCloud gateway among Sydney, Frankfurt, Hangzhou, and Hong Kong. It falls back to the Australian gateway when the lookup fails or times out. Set `Config.Host` to choose a specific gateway. [IPFlare](https://github.com/jpillora/ipflare)
+```go
+client, err := sungrow.ConnectLocal(ctx, sungrow.LocalConfig{Address: "192.168.1.50:502"})
+if err != nil {
+    return err
+}
+defer client.Close()
+
+telemetry, err := client.ReadTelemetry(ctx)
+if err != nil {
+    return err
+}
+fmt.Printf("%d W, %.1f kWh today\n", telemetry.ActivePowerWatts, telemetry.DailyYieldKWh)
+```
+
+`ReadTelemetry` uses the Sungrow string inverter register map, verified on an SG8K-D. For other registers use `ReadInputRegisters(ctx, address, count)` with the zero-based wire address. For example, Sungrow register 5003 is address 5002. Reconnect after a transport error.
+
+## Use iSolarCloud
+
+Set `GOSUNGROW_USER` and `GOSUNGROW_PASSWORD` in the environment for this example. The SDK uses a built-in Android application key. Set `CloudConfig.AppKey` to override it. Existing callers can continue using `Config`.
+
+With an empty `CloudConfig.Host`, IPFlare looks up the Cloudflare point of presence for the connection. The SDK picks the closest iSolarCloud gateway among Sydney, Frankfurt, Hangzhou, and Hong Kong. It falls back to the Australian gateway when the lookup fails or times out. Set `CloudConfig.Host` to choose a specific gateway. [IPFlare](https://github.com/jpillora/ipflare)
 
 ```go
 package main
@@ -28,7 +48,7 @@ import (
 
 func main() {
     ctx := context.Background()
-    client, err := sungrow.Login(ctx, sungrow.Config{
+    client, err := sungrow.Login(ctx, sungrow.CloudConfig{
         Username: os.Getenv("GOSUNGROW_USER"),
         Password: os.Getenv("GOSUNGROW_PASSWORD"),
     })

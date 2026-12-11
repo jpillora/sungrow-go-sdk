@@ -33,7 +33,7 @@ func run(args []string) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	client, err := sungrow.Login(ctx, sungrow.Config{
+	client, err := sungrow.Login(ctx, sungrow.CloudConfig{
 		Host:     os.Getenv("GOSUNGROW_HOST"),
 		AppKey:   os.Getenv("GOSUNGROW_APPKEY"),
 		Username: os.Getenv("GOSUNGROW_USER"),

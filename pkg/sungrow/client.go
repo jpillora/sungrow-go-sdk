@@ -1,4 +1,4 @@
-// Package sungrow calls the legacy iSolarCloud API.
+// Package sungrow reads Sungrow devices through iSolarCloud or local Modbus.
 package sungrow
 
 //go:generate go run ../../internal/genendpoints
@@ -24,15 +24,18 @@ const defaultAppKey = "ANDROIDE13EC118BD7892FE7AB5A3F20"
 // ErrSessionExpired indicates that iSolarCloud requires a fresh login.
 var ErrSessionExpired = errors.New("iSolarCloud session expired")
 
-// Config contains the login parameters. An empty Host selects the nearest
+// CloudConfig contains the login parameters. An empty Host selects the nearest
 // gateway with IPFlare. An empty AppKey uses the built-in legacy key.
-type Config struct {
+type CloudConfig struct {
 	Host       string
 	AppKey     string
 	Username   string
 	Password   string
 	HTTPClient *http.Client
 }
+
+// Config is an alias for CloudConfig for compatibility with existing callers.
+type Config = CloudConfig
 
 // Client holds an authenticated session and supports concurrent calls.
 type Client struct {
@@ -44,7 +47,7 @@ type Client struct {
 }
 
 // Login exchanges the username and password for a session token over HTTPS.
-func Login(ctx context.Context, config Config) (*Client, error) {
+func Login(ctx context.Context, config CloudConfig) (*Client, error) {
 	if config.Username == "" || config.Password == "" {
 		return nil, errors.New("iSolarCloud username and password are required")
 	}
