@@ -11,6 +11,26 @@ import (
 	"time"
 )
 
+func TestLocalTCPAddress(t *testing.T) {
+	for _, test := range []struct{ address, want string }{
+		{"inverter.local", "inverter.local:502"},
+		{"192.0.2.1", "192.0.2.1:502"},
+		{"192.0.2.1:1502", "192.0.2.1:1502"},
+		{"2001:db8::1", "[2001:db8::1]:502"},
+		{"[fe80::1%eth0]", "[fe80::1%eth0]:502"},
+		{"[2001:db8::1]:1502", "[2001:db8::1]:1502"},
+		{"", ""},
+		{":502", ""},
+		{"inverter.local:", ""},
+		{"[2001:db8::1", ""},
+	} {
+		address, err := (LocalConfig{Address: test.address}).TCPAddress()
+		if address != test.want || (err != nil) != (test.want == "") {
+			t.Errorf("TCPAddress(%q) = %q, %v, want %q", test.address, address, err, test.want)
+		}
+	}
+}
+
 func TestLocalTelemetry(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

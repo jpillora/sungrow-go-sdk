@@ -10,14 +10,35 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
+	"strings"
 	"time"
 )
 
 // LocalConfig contains the connection parameters for Sungrow encrypted Modbus.
 type LocalConfig struct {
-	Address string        // TCP address in host:port form, usually port 502.
+	Address string        // Host or host:port. The default port is 502.
 	UnitID  uint8         // Modbus unit ID. Zero selects the default of 1.
 	Timeout time.Duration // Connect and per-request timeout. Zero selects five seconds.
+}
+
+// TCPAddress returns the address with an explicit port, defaulting to 502.
+func (config LocalConfig) TCPAddress() (string, error) {
+	address := config.Address
+	if host, port, err := net.SplitHostPort(address); err == nil && host != "" && port != "" {
+		return address, nil
+	}
+	if address != "" && !strings.ContainsAny(address, ":[]/ \t\r\n") {
+		return net.JoinHostPort(address, "502"), nil
+	}
+	host := address
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		host = host[1 : len(host)-1]
+	}
+	if ip, err := netip.ParseAddr(host); err == nil && ip.Is6() {
+		return net.JoinHostPort(host, "502"), nil
+	}
+	return "", errors.New("local Sungrow address must be a host or host:port")
 }
 
 // LocalClient reads input registers over an encrypted Sungrow Modbus connection.
@@ -33,8 +54,9 @@ type LocalClient struct {
 // ConnectLocal negotiates encryption and opens a read-only Modbus client.
 // The context controls connection setup. Each read takes its own context.
 func ConnectLocal(ctx context.Context, config LocalConfig) (*LocalClient, error) {
-	if host, port, err := net.SplitHostPort(config.Address); err != nil || host == "" || port == "" {
-		return nil, errors.New("local Sungrow address must be in host:port form")
+	address, err := config.TCPAddress()
+	if err != nil {
+		return nil, err
 	}
 	if config.Timeout < 0 {
 		return nil, errors.New("local Sungrow timeout must be nonnegative")
@@ -47,12 +69,12 @@ func ConnectLocal(ctx context.Context, config LocalConfig) (*LocalClient, error)
 	}
 	ctx, cancel := context.WithTimeout(ctx, config.Timeout)
 	defer cancel()
-	block, err := negotiateLocalCipher(ctx, config.Address)
+	block, err := negotiateLocalCipher(ctx, address)
 	if err != nil {
-		return nil, fmt.Errorf("negotiate Sungrow Modbus at %s: %w", config.Address, err)
+		return nil, fmt.Errorf("negotiate Sungrow Modbus at %s: %w", address, err)
 	}
 	var dialer net.Dialer
-	conn, err := dialer.DialContext(ctx, "tcp", config.Address)
+	conn, err := dialer.DialContext(ctx, "tcp", address)
 	if err != nil {
 		return nil, fmt.Errorf("connect Sungrow Modbus: %w", err)
 	}

@@ -10,10 +10,10 @@ go get github.com/jpillora/sungrow-go-sdk/pkg/sungrow
 
 ## Read a local inverter
 
-Connect to a Sungrow dongle that supports encrypted Modbus TCP, such as the WiFi V31. The SDK negotiates encryption with the dongle and reads the inverter directly. It defaults to Modbus unit 1 and a five-second timeout.
+Connect to a Sungrow dongle that supports encrypted Modbus TCP, such as the WiFi V31. The SDK negotiates encryption with the dongle and reads the inverter directly. It defaults to TCP port 502, Modbus unit 1, and a five-second timeout. Use `host:port` to select a different port.
 
 ```go
-client, err := sungrow.ConnectLocal(ctx, sungrow.LocalConfig{Address: "192.168.1.50:502"})
+client, err := sungrow.ConnectLocal(ctx, sungrow.LocalConfig{Address: "192.168.1.50"})
 if err != nil {
     return err
 }
